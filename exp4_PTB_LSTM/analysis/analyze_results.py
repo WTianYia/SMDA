@@ -1,13 +1,3 @@
-"""
-PTB / LSTM 实验的结果汇总与画图。
-
-与 exp1/2/3 的 analyze_results 结构一致, 但指标改为 perplexity (越低越好):
-
-    best_val_ppl   : 训练过程中最低的 val PPL
-    final_val_ppl  : 最后一个 epoch 的 val PPL
-    test_ppl_at_best: best val 时同步评估的 test PPL
-    test_ppl_final : 最后 epoch 的 test PPL
-"""
 
 import csv
 import json
@@ -31,10 +21,10 @@ def find_project_root():
 PROJECT_ROOT = find_project_root()
 ANALYSIS_DIR = PROJECT_ROOT / "analysis"
 
-# =========================
-# PyCharm 直接运行时改这里
-# =========================
-ANALYSIS_MODE = "both"     # "summary" / "plot_selected" / "both"
+
+
+
+ANALYSIS_MODE = "both"
 
 RESULTS_DIR = PROJECT_ROOT / "results"
 SELECTED_DATA_DIR = ANALYSIS_DIR / "selected_data"
@@ -86,10 +76,6 @@ def config_signature(config):
 
 
 def read_json_runs(data_dir, recursive=True):
-    """读 data_dir 下所有 *.json。
-    recursive=True (默认, summary 用): 递归扫所有子目录, 如 results/<algo>/*.json
-    recursive=False (plot_selected 用): 只读顶层, 让 selected_data/lstm-1/2/3/ 子目录被忽略
-    """
     runs = []
     iterator = data_dir.rglob("*.json") if recursive else data_dir.glob("*.json")
     for path in sorted(iterator):

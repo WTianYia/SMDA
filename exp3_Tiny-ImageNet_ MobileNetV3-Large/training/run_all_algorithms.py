@@ -1,12 +1,3 @@
-"""
-实验 3: Tiny-ImageNet + MobileNetV3-Large 优化器对比。
-
-5 个算法: AdamW, SGDM, MADGRAD, DMAdam, SMDA (5 个 = 与 exp1/exp2 对齐)。
-
-参数主要参考 DMAdam 原文 Table 2:
-    DMAdam: ct=1.5, lr=0.005, beta=0.999, eps=1e-8, weight_decay=1e-4
-    所有算法: weight_decay=1e-4 (Tiny-ImageNet 推荐)
-"""
 
 import argparse
 import copy
@@ -34,9 +25,9 @@ from optimizers.SGDM_optimizer import create_sgdm
 from optimizers.SMDA_optimizer import SMDA
 
 
-# ========================
-# PyCharm 直接运行时改这里
-# ========================
+
+
+
 RUN_SETTINGS = {
     "epochs": 100,
     "batch_size": 128,
@@ -45,10 +36,10 @@ RUN_SETTINGS = {
     "data_dir": str(PROJECT_ROOT / "data"),
     "results_dir": str(PROJECT_ROOT / "results"),
     "no_cuda": False,
-    "download": False,                # Tiny-ImageNet 不在 torchvision 自动下载里, 需要手动下载
+    "download": False,
     "no_save_model": False,
     "log_interval": 10,
-    "image_size": 64,                 # Tiny-ImageNet 原生分辨率
+    "image_size": 64,
     "num_classes": 200,
 }
 
@@ -64,7 +55,7 @@ DEFAULT_CONFIGS = {
     },
     "SGDM": {
         "class": "SGDM",
-        "lr": 0.1,                      # ★ 0.1 (lr=1.0 在 MobileNetV3-Large 上立刻发散)
+        "lr": 0.1,
         "momentum": 0.9,
         "weight_decay": 0.0001,
         "milestones": [75],
@@ -92,7 +83,7 @@ DEFAULT_CONFIGS = {
         "class": "SMDA",
         "lr": 1.0,
         "alpha": 0.2,
-        "gamma": 0.1,                  # 与 exp2 SMDA 74.42% 配置对齐
+        "gamma": 0.1,
         "beta_scale": 1.0,
         "weight_decay": 0.0001,
         "milestones": [75],
@@ -100,43 +91,22 @@ DEFAULT_CONFIGS = {
 }
 
 
-# =========================================================================
-# MobileNetV3-Large (torchvision)
-# =========================================================================
+
+
+
 def build_model(num_classes=200):
-    """
-    使用 torchvision 自带的 mobilenet_v3_large, 无预训练权重 (from scratch).
-
-    输入 64x64 (Tiny-ImageNet 原生分辨率)。
-
-    ★ 关键 Tiny-ImageNet 适配:
-        torchvision 的 mobilenet_v3_large 默认 stem stride=2 (为 ImageNet 224x224
-        设计)。在 64x64 输入上, 5 次 stride=2 下采样后特征图只剩 2x2, 严重欠拟合。
-
-        把 stem stride 改为 1, 总下采样从 32x → 16x,
-        特征图路径 64 → 64 → 32 → 16 → 8 → 4, AvgPool 4x4 → 1x1。
-    """
     from torchvision.models import mobilenet_v3_large
 
     model = mobilenet_v3_large(weights=None, num_classes=num_classes)
-    # ★ stem stride 2 → 1, 保留特征图分辨率
+
     model.features[0][0].stride = (1, 1)
     return model
 
 
-# =========================================================================
-# Tiny-ImageNet 数据处理
-# =========================================================================
+
+
+
 def prepare_tiny_imagenet(data_root):
-    """
-    把原始 Tiny-ImageNet 整理成 ImageFolder 兼容格式 (幂等, 重跑不报错):
-
-        train/<wnid>/*.JPEG       (从 train/<wnid>/images/ 移出)
-        val/<wnid>/*.JPEG         (按 val_annotations.txt 重新分类)
-
-    用户需要先手动下载 tiny-imagenet-200.zip 并解压, 让 `data_root` 指向
-    解压后的 `tiny-imagenet-200/` 目录。
-    """
     data_root = Path(data_root)
     train_dir = data_root / "train"
     val_dir = data_root / "val"
@@ -148,7 +118,7 @@ def prepare_tiny_imagenet(data_root):
             f"解压后让 --data-dir 指向 tiny-imagenet-200/"
         )
 
-    # 1. train: 把 train/<wnid>/images/*.JPEG 移到 train/<wnid>/
+
     for wnid_dir in sorted(train_dir.iterdir()):
         if not wnid_dir.is_dir():
             continue
@@ -163,7 +133,7 @@ def prepare_tiny_imagenet(data_root):
             except OSError:
                 pass
 
-    # 2. val: 按 val_annotations.txt 把 val/images/*.JPEG 移到 val/<wnid>/
+
     val_anno = val_dir / "val_annotations.txt"
     val_images = val_dir / "images"
     if val_anno.exists() and val_images.exists():
@@ -191,9 +161,9 @@ def build_loaders(args):
     import torchvision
     import torchvision.transforms as transforms
 
-    # 数据目录优先级:
-    #  - args.data_dir/tiny-imagenet-200/   (zip 解压默认目录)
-    #  - args.data_dir/                     (直接是 tiny-imagenet-200 内容)
+
+
+
     data_root = Path(args.data_dir)
     candidate = data_root / "tiny-imagenet-200"
     if candidate.exists() and candidate.is_dir():
@@ -201,7 +171,7 @@ def build_loaders(args):
 
     prepare_tiny_imagenet(data_root)
 
-    # Tiny-ImageNet 统计量
+
     mean = (0.4802, 0.4481, 0.3975)
     std = (0.2770, 0.2691, 0.2821)
     image_size = getattr(args, "image_size", 64)
@@ -240,9 +210,9 @@ def build_loaders(args):
     return train_loader, val_loader
 
 
-# =========================================================================
-# 共用训练辅助
-# =========================================================================
+
+
+
 def add_common_args(parser):
     parser.add_argument("--epochs", type=int, default=RUN_SETTINGS["epochs"])
     parser.add_argument("--batch-size", type=int, default=RUN_SETTINGS["batch_size"])

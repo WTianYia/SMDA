@@ -20,14 +20,14 @@ def find_project_root():
 PROJECT_ROOT = find_project_root()
 ANALYSIS_DIR = PROJECT_ROOT / "analysis"
 
-# =========================
-# PyCharm 直接运行时改这里
-# =========================
-# 可选：
-# 1. "summary"：汇总 results/ 下所有训练 JSON
-# 2. "plot_selected"：读取 selected_data/ 中筛选好的 JSON 并生成图片
-# 3. "both"：先汇总，再画 selected_data/ 中的图
-ANALYSIS_MODE = "both"   # "summary" / "plot_selected" / "both"
+
+
+
+
+
+
+
+ANALYSIS_MODE = "both"
 
 RESULTS_DIR = PROJECT_ROOT / "results"
 SELECTED_DATA_DIR = ANALYSIS_DIR / "selected_data"
@@ -79,10 +79,6 @@ def config_signature(config):
 
 
 def read_json_runs(data_dir, recursive=True):
-    """读 data_dir 下所有 *.json。
-    recursive=True (默认, summary 用): 递归扫所有子目录, 如 results/<algo>/*.json
-    recursive=False (plot_selected 用): 只读顶层, 让 selected_data/ 下的子目录被忽略
-    """
     runs = []
     iterator = data_dir.rglob("*.json") if recursive else data_dir.glob("*.json")
     for path in sorted(iterator):

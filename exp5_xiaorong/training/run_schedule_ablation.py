@@ -1,26 +1,3 @@
-"""
-Memory Schedule Ablation: 5 个变体同跑, CIFAR-10 + ResNet-18 + 50 epoch。
-
-5 个变体在同一脚本一次跑完:
-
-    变体               grad   α     α_schedule       lr_schedule    备注
-    Original_DA        unit   0     (irrelevant)     constant       Nesterov 2009 原始 DA
-    SMDA_decay         sqrt   0.2   α₀/(k+1)         cosine         ★ proposed (论文版)
-    SMDA_const         sqrt   0.2   α₀               cosine         不衰减
-    SMDA_sqrt_decay    sqrt   0.2   α₀/√(k+1)        cosine         慢衰减
-    SMDA_exp_decay     sqrt   0.2   α₀·exp(-k/τ)     cosine         指数衰减, τ = T/2
-
-共同条件:
-    lr=1.0, gamma=0.2, beta_scale=1.0, prox_center="x0",
-    weight_decay=3e-4 (全员加),
-    batch=128, epoch=50, seed=42
-
-差异 (Original_DA vs SMDA 系列):
-    1. unit grad weighting (vs sqrt_k)
-    2. no memory (alpha=0)
-    3. constant lr schedule (vs cosine)
-SMDA 4 个变体相互之间只差 alpha_schedule, 其余完全一致。
-"""
 
 import argparse
 import copy
@@ -44,15 +21,15 @@ if str(PROJECT_ROOT) not in sys.path:
 from optimizers.SMDA_ablation import SMDAAblation
 
 
-# =========================
-# 训练超参 (PyCharm 直接 Run 时改这里)
-# =========================
+
+
+
 EPOCHS = 50
 BATCH_SIZE = 128
 TRAIN_SIZE = 50000
-STEPS_PER_EPOCH = (TRAIN_SIZE + BATCH_SIZE - 1) // BATCH_SIZE  # 391
-TOTAL_STEPS = EPOCHS * STEPS_PER_EPOCH                          # 19,550
-ALPHA_TAU_DEFAULT = TOTAL_STEPS / 2.0                           # 9,775
+STEPS_PER_EPOCH = (TRAIN_SIZE + BATCH_SIZE - 1) // BATCH_SIZE
+TOTAL_STEPS = EPOCHS * STEPS_PER_EPOCH
+ALPHA_TAU_DEFAULT = TOTAL_STEPS / 2.0
 
 
 RUN_SETTINGS = {
@@ -69,9 +46,9 @@ RUN_SETTINGS = {
 }
 
 
-# =========================
-# 5 个对比变体
-# =========================
+
+
+
 def _base():
     return {
         "class": "SMDAAblation",
@@ -88,31 +65,31 @@ def _base():
 
 
 ABLATION_CONFIGS = {
-    # 基线: Nesterov 2009 原始 DA (无 memory, unit weight, x_0 anchor, constant lr)
-    # 与 SMDA 系列同样的 weight_decay, 但不带 cosine schedule
+
+
     "Original_DA": {
         **_base(),
         "alpha": 0.0,
         "grad_weighting": "unit",
-        "schedule": "constant",      # ★ 不带 cosine
-        "alpha_schedule": "decay",   # alpha=0 时 schedule 无效, 任意填一个合法值
+        "schedule": "constant",
+        "alpha_schedule": "decay",
     },
-    # ★ 论文版: alpha_k = alpha_0 / (k+1)
+
     "SMDA_decay": {
         **_base(),
         "alpha_schedule": "decay",
     },
-    # 对比 1: alpha_k 不随 k 衰减
+
     "SMDA_const": {
         **_base(),
         "alpha_schedule": "const",
     },
-    # 对比 2: alpha_k = alpha_0 / sqrt(k+1)
+
     "SMDA_sqrt_decay": {
         **_base(),
         "alpha_schedule": "sqrt_decay",
     },
-    # 对比 3: alpha_k = alpha_0 * exp(-k / tau)
+
     "SMDA_exp_decay": {
         **_base(),
         "alpha_schedule": "exp_decay",
@@ -121,9 +98,9 @@ ABLATION_CONFIGS = {
 }
 
 
-# =========================
-# 训练框架 (复制自 0.CIFAR-10_RESNET-18_quick/training/run_all_algorithms.py)
-# =========================
+
+
+
 class BasicBlock(nn.Module):
     expansion = 1
 
@@ -477,7 +454,7 @@ def summarize(all_runs, results_dir, timestamp):
             "seed": run["seed"],
         }
 
-    # SMDA 系列单独排名, Original_DA 作为 baseline 单列
+
     smda = [(n, info["best_acc"]) for n, info in table.items() if n != "Original_DA"]
     smda.sort(key=lambda x: -x[1])
     original = table.get("Original_DA")

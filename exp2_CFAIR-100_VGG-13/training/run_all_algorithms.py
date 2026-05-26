@@ -26,9 +26,9 @@ from optimizers.SGDM_optimizer import create_sgdm
 from optimizers.SMDA_optimizer import SMDA
 
 
-# ========================
-# PyCharm 直接运行时改这里
-# ========================
+
+
+
 RUN_SETTINGS = {
     "epochs": 200,
     "batch_size": 128,

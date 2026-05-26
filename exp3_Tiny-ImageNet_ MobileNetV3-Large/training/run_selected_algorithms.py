@@ -1,9 +1,3 @@
-"""
-只跑选定的算法/参数组合 (Tiny-ImageNet + MobileNetV3-Large)。
-
-复用 run_all_algorithms.py 的训练逻辑。改 SELECTED_CONFIGS / SELECTED_RUN_SETTINGS
-即可。直接点 Run 默认跑 5 个算法 + seed [1] (单 seed 验证用)。
-"""
 
 import argparse
 import copy
@@ -28,46 +22,46 @@ from run_all_algorithms import (
 )
 
 
-# =========================
-# PyCharm 直接运行时改这里
-# =========================
+
+
+
 SELECTED_CONFIGS = {
-    # AdamW 已跑完 (val_acc=50.34%, results/AdamW/ 下已有 json/png/pth), 注释掉避免重复
-    # "AdamW": {
-    #     "class": "AdamW",
-    #     "lr": 0.001,
-    #     "betas": [0.9, 0.999],
-    #     "eps": 1e-8,
-    #     "weight_decay": 0.0001,
-    #     "milestones": [75],
-    # },
-    # "SGDM": {
-    #     "class": "SGDM",
-    #     "lr": 0.1,                      # ★ 改回 0.1 (lr=1.0 在 MobileNetV3 上立刻发散)
-    #     "momentum": 0.9,
-    #     "weight_decay": 0.0001,
-    #     "milestones": [75],
-    # },
-    # "MADGRAD": {
-    #     "class": "MADGRAD",
-    #     "lr": 0.00025,
-    #     "momentum": 0.9,
-    #     "weight_decay": 0.0001,
-    #     "eps": 1e-6,
-    #     "decouple_decay": False,
-    #     "milestones": [75],
-    # },
-    # "DMAdam": {
-    #     "class": "DMAdam",
-    #     "lr": 0.005,
-    #     "ct": 1.5,
-    #     "beta": 0.999,
-    #     "eps": 1e-8,
-    #     "weight_decay": 0.0001,
-    #     "amsgrad": False,
-    #     "milestones": [75],
-    # },
-    # 与 exp2 跑出 74.42% 的 SMDA 参数对齐 (gamma=0.1)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     "SMDA": {
         "class": "SMDA",
         "lr": 1.0,

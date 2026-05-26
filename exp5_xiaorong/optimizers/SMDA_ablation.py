@@ -1,36 +1,3 @@
-"""
-SMDA-NC 消融优化器 (扩展版: 4 种 alpha schedule)。
-
-相比 0.CIFAR-10_RESNET-18_quick/optimizers/SMDA_ablation.py 的变化:
-
-    新增 alpha_schedule 选项:
-        "sqrt_decay"  : alpha_k = alpha0 / sqrt(k+1)        (慢衰减)
-        "exp_decay"   : alpha_k = alpha0 * exp(-k / tau)    (指数衰减, tau 需指定)
-
-    其余字段 (grad_weighting / prox_center / decay / const) 保持兼容。
-
-更新公式 (与 SMDA_optimizer.py 对齐):
-
-    s_{k+1}      = s_k + w_k * lr * g_k         w_k = 1 或 sqrt(k+1)
-    beta_{k+1}   = beta_scale * sqrt(k+2)
-    alpha_k:
-        "decay"       -> alpha0 / (k + 1)
-        "const"       -> alpha0
-        "sqrt_decay"  -> alpha0 / sqrt(k + 1)
-        "exp_decay"   -> alpha0 * exp(-k / alpha_tau)
-    S_{k+1}      = S_k + q_k
-    N_{k+1}      = N_k + q_k * x_k
-    Mbar_k       = N_{k+1} / S_{k+1}
-    q_{k+1}      = gamma * q_k
-    lambda_k     = alpha_k * S_{k+1}
-    c            = x_0 (默认) 或 0 (prox_center='zero')
-    x_{k+1}      = (c + 2 lambda_k Mbar_k) / (1 + 2 lambda_k)
-                   - s_{k+1} / (beta_{k+1} (1 + 2 lambda_k))
-
-当 alpha0 = 0 时，lambda_k 恒为 0，更新退化为
-    x_{k+1} = c - s_{k+1} / beta_{k+1}
-也就是以 c 为锚点的标准对偶平均 (DA)。
-"""
 
 import math
 
@@ -155,7 +122,7 @@ class SMDAAblation(Optimizer):
                     alpha_k = alpha0 / math.sqrt(k + 1)
                 elif alpha_schedule == "exp_decay":
                     alpha_k = alpha0 * math.exp(-k / alpha_tau)
-                else:  # "decay" (default, paper version)
+                else:
                     alpha_k = alpha0 / (k + 1)
 
                 beta_k1 = beta_scale * math.sqrt(k + 2)

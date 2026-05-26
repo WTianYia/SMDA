@@ -1,15 +1,3 @@
-"""
-实验 4: Penn Treebank (PTB) + LSTM 语言建模, 优化器对比。
-
-5 个算法 (与 exp1/2/3 对齐, 无 MDA):
-    AdamW, SGDM, MADGRAD, DMAdam, SMDA
-
-参数主要参考 DMAdam 原文 Table 5 (LSTM-2 on PTB):
-    DMAdam: ct=1.9, lr=0.1, beta=0.999, eps=1e-8, weight_decay=1.2e-6
-
-模型: 标准 PTB-medium 配置 (hidden=650, num_layers=2, dropout=0.5)。
-评估指标: Validation/Test Perplexity (越小越好)。
-"""
 
 import argparse
 import copy
@@ -37,37 +25,36 @@ from optimizers.SGDM_optimizer import create_sgdm
 from optimizers.SMDA_optimizer import SMDA
 
 
-# ========================
-# PyCharm 直接运行时改这里
-# ========================
+
+
+
 RUN_SETTINGS = {
     "epochs": 40,
-    "batch_size": 20,                 # PTB 标准小 batch
-    "bptt": 35,                       # BPTT 序列长度
-    "clip": 0.25,                     # gradient clipping (norm)
-    "num_workers": 0,                 # PTB 数据小, 不需要 workers
-    "seeds": [1],                     # 先单 seed 验证效果, 全实验跑完后再补 3 seed
+    "batch_size": 20,
+    "bptt": 35,
+    "clip": 0.25,
+    "num_workers": 0,
+    "seeds": [1],
     "data_dir": str(PROJECT_ROOT / "data"),
     "results_dir": str(PROJECT_ROOT / "results"),
     "no_cuda": False,
     "download": True,
     "no_save_model": False,
     "log_interval": 1,
-    # 模型参数 (PTB-medium, DMAdam paper 配置)
+
     "emb_dim": 650,
     "hidden_dim": 650,
-    "num_layers": 2,                  # 切换 1/2/3 即可跑 LSTM-1/2/3
+    "num_layers": 2,
     "dropout": 0.5,
     "tied": False,
 }
 
 
-# DMAdam 原文 Table 5 的 ct 因 num_layers 不同 (LSTM-1: 0.8, LSTM-2: 1.9, LSTM-3: 2.5)
+
 DMADAM_CT_BY_LAYERS = {1: 0.8, 2: 1.9, 3: 2.5}
 
 
 def _default_configs(num_layers):
-    """根据 num_layers 生成 DMAdam 的 ct (其他算法 ct 与 num_layers 无关)。"""
     dmadam_ct = DMADAM_CT_BY_LAYERS.get(num_layers, 1.9)
     return {
         "AdamW": {
@@ -80,7 +67,7 @@ def _default_configs(num_layers):
         },
         "SGDM": {
             "class": "SGDM",
-            "lr": 1.0,                    # PTB-LSTM 习惯 SGD-M lr 较大
+            "lr": 1.0,
             "momentum": 0.9,
             "weight_decay": 1.2e-6,
             "milestones": [20, 30],
@@ -96,8 +83,8 @@ def _default_configs(num_layers):
         },
         "DMAdam": {
             "class": "DMAdam",
-            "lr": 0.1,                    # DMAdam 原文 Table 5
-            "ct": dmadam_ct,              # LSTM-1/2/3 各自的 ct
+            "lr": 0.1,
+            "ct": dmadam_ct,
             "beta": 0.999,
             "eps": 1e-8,
             "weight_decay": 1.2e-6,
@@ -106,9 +93,9 @@ def _default_configs(num_layers):
         },
         "SMDA": {
             "class": "SMDA",
-            "lr": 0.1,                    # PTB-LSTM 序列长, 用小 lr 避免梯度爆炸
+            "lr": 0.1,
             "alpha": 0.2,
-            "gamma": 0.1,                 # 与 exp2 SMDA 74.42% 配置对齐
+            "gamma": 0.1,
             "beta_scale": 1.0,
             "weight_decay": 1.2e-6,
             "milestones": [20, 30],
@@ -119,13 +106,13 @@ def _default_configs(num_layers):
 DEFAULT_CONFIGS = _default_configs(RUN_SETTINGS["num_layers"])
 
 
-# =========================================================================
-# PTB 数据加载
-# =========================================================================
+
+
+
 PTB_URL_BASE = "https://raw.githubusercontent.com/wojzaremba/lstm/master/data"
 PTB_FILES = ("ptb.train.txt", "ptb.valid.txt", "ptb.test.txt")
 
-# 候选文件名 (兼容: ptb.train.txt / train.txt / ptb_train.txt / ptb.train / 等)
+
 _PTB_NAME_ALIASES = {
     "ptb.train.txt": ("ptb.train.txt", "train.txt", "ptb_train.txt", "ptb.train"),
     "ptb.valid.txt": ("ptb.valid.txt", "valid.txt", "ptb_valid.txt", "ptb.valid"),
@@ -134,29 +121,23 @@ _PTB_NAME_ALIASES = {
 
 
 def _find_ptb_file(data_dir, canonical):
-    """在 data_dir 及其子目录下查找 PTB 文件 (支持多种命名)。返回找到的 Path 或 None。"""
     aliases = _PTB_NAME_ALIASES[canonical]
-    # 1. data_dir 顶层
+
     for alt in aliases:
         p = data_dir / alt
         if p.exists() and p.stat().st_size > 1000:
             return p
-    # 2. 递归找子目录 (最多 3 层, 避免扫太深)
+
     for alt in aliases:
         for p in data_dir.rglob(alt):
             if p.exists() and p.stat().st_size > 1000:
-                # 限制深度避免误命中
+
                 if len(p.relative_to(data_dir).parts) <= 3:
                     return p
     return None
 
 
 def download_ptb(data_dir):
-    """
-    准备 PTB 数据。优先级:
-      1. data_dir 或其子目录里已有同名/别名文件 -> 复制到 data_dir/ptb.*.txt
-      2. 都没有 -> 从 GitHub 镜像下载 (~5 MB 总共)
-    """
     import shutil
 
     data_dir = Path(data_dir)
@@ -165,13 +146,13 @@ def download_ptb(data_dir):
         target = data_dir / canonical
         if target.exists() and target.stat().st_size > 1000:
             continue
-        # 找候选 (允许在子目录里, 允许别名)
+
         found = _find_ptb_file(data_dir, canonical)
         if found is not None and found != target:
             shutil.copy2(found, target)
             print(f"Found {found.relative_to(data_dir)} -> copied to {target.name}")
             continue
-        # 都找不到才下载
+
         url = f"{PTB_URL_BASE}/{canonical}"
         print(f"Downloading {url} -> {target}")
         urllib.request.urlretrieve(url, target)
@@ -193,14 +174,13 @@ class PTBVocab:
 
 
 class PTBCorpus:
-    """读取 PTB train/valid/test, 第一遍建词表 (含 <eos>), 第二遍编码成 LongTensor。"""
 
     def __init__(self, data_dir, download=True):
         data_dir = Path(data_dir)
         if download:
             download_ptb(data_dir)
         self.vocab = PTBVocab()
-        # 先扫一遍 train 建词表 (PTB 习惯只用 train 词表)
+
         self._build_vocab(data_dir / PTB_FILES[0])
         self.train = self._encode(data_dir / PTB_FILES[0])
         self.valid = self._encode(data_dir / PTB_FILES[1])
@@ -217,13 +197,12 @@ class PTBCorpus:
         with open(path, "r", encoding="utf-8") as f:
             for line in f:
                 for word in line.split() + ["<eos>"]:
-                    # 验证/测试集若出现 OOV (理论上 PTB 已替换为 <unk>), 用 <unk>
+
                     ids.append(self.vocab.word2idx.get(word, self.vocab.word2idx["<unk>"]))
         return torch.tensor(ids, dtype=torch.long)
 
 
 def batchify(data, batch_size):
-    """[N] -> [N//batch_size, batch_size] (列方向连续, BPTT 友好)。"""
     nbatch = data.size(0) // batch_size
     data = data[: nbatch * batch_size]
     return data.view(batch_size, -1).t().contiguous()
@@ -242,9 +221,9 @@ def repackage_hidden(h):
     return tuple(repackage_hidden(v) for v in h)
 
 
-# =========================================================================
-# LSTM 模型
-# =========================================================================
+
+
+
 class LSTMModel(nn.Module):
     def __init__(self, vocab_size, emb_dim=650, hidden_dim=650, num_layers=2,
                  dropout=0.5, tied=False):
@@ -283,9 +262,9 @@ class LSTMModel(nn.Module):
         return decoded, hidden
 
 
-# =========================================================================
-# 训练辅助
-# =========================================================================
+
+
+
 def add_common_args(parser):
     parser.add_argument("--epochs", type=int, default=RUN_SETTINGS["epochs"])
     parser.add_argument("--batch-size", type=int, default=RUN_SETTINGS["batch_size"])
@@ -539,7 +518,7 @@ def run_single_config(exp_name, config, seed, args, device, train_data, val_data
         },
     }
 
-    # 评估时和训练用同一 batch_size (PTB 习惯)
+
     start = time.time()
     for epoch in range(1, args.epochs + 1):
         lr = adjust_learning_rate(optimizer, epoch, config)
@@ -554,7 +533,7 @@ def run_single_config(exp_name, config, seed, args, device, train_data, val_data
             results["best_epoch"] = epoch
             if not args.no_save_model:
                 torch.save(model.state_dict(), checkpoint_path)
-            # 在 best 时同步评估 test
+
             _, results["test_ppl_at_best"] = evaluate_split(model, test_data, criterion, args, device)
         if epoch == 1 or epoch == args.epochs or epoch % args.log_interval == 0:
             print(
@@ -562,13 +541,13 @@ def run_single_config(exp_name, config, seed, args, device, train_data, val_data
                 f"lr={lr:.6g} train_ppl={train_ppl:7.2f} val_ppl={val_ppl:7.2f} "
                 f"best_val={results['best_val_ppl']:7.2f}"
             )
-    # 最终再评估一次 test
+
     _, results["test_ppl_final"] = evaluate_split(model, test_data, criterion, args, device)
     results["training_time"] = time.time() - start
     results["final_val_ppl"] = results["val_ppl"][-1]
 
-    # 为了让 analyze_results 等工具能复用 "best_acc / final_acc" 接口,
-    # 用负 PPL 作为类 accuracy 的字段 (越大越好的方向)。但保留 best_val_ppl 作权威字段。
+
+
     results["best_acc"] = -results["best_val_ppl"]
     results["final_acc"] = -results["final_val_ppl"]
     results["test_acc"] = [-p for p in results["val_ppl"]]
@@ -616,7 +595,7 @@ def run_configs(configs, args):
     print(f"Algorithms: {list(configs)}")
     print(f"Model: LSTM-{args.num_layers}, hidden={args.hidden_dim}, dropout={args.dropout}")
 
-    # Load PTB once, batchify per data split
+
     corpus = PTBCorpus(args.data_dir, download=args.download)
     vocab_size = len(corpus.vocab)
     print(f"PTB vocab size: {vocab_size}")
@@ -666,7 +645,7 @@ def main(argv=None):
     parser.add_argument("--set", nargs="*", default=[], help="key=value override applied to every config.")
     args = parser.parse_args(argv)
 
-    # 根据 num_layers 重新生成默认 configs (DMAdam ct 因层数而异)
+
     configs = copy.deepcopy(_default_configs(args.num_layers))
     overrides = parse_overrides(args.set)
     for config in configs.values():

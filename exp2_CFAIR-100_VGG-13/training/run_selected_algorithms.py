@@ -17,40 +17,40 @@ from run_all_algorithms import (
 )
 
 
-# =========================
-# PyCharm 直接运行时改这里
-# =========================
-# 只会运行这个字典里保留的配置。
-# 想跑单个算法：只保留一个条目。
-# 想跑多个算法：保留多个条目。
-# 想跑同一算法不同参数：复制一份配置，改名字和参数。
+
+
+
+
+
+
+
 SELECTED_CONFIGS = {
-    # "SMDA": {
-    #     "class": "SMDA",
-    #     "lr": 1.0,
-    #     "alpha": 0.2,
-    #     "gamma": 0.2,
-    #     "beta_scale": 1.0,
-    #     "weight_decay": 0.0003,
-    #     "milestones": [150, 185],
-    # },
-    # "AdamW": {
-    #     "class": "AdamW",
-    #     "lr": 0.001,
-    #     "betas": [0.9, 0.999],
-    #     "eps": 1e-8,
-    #     "weight_decay": 0.01,
-    #     "milestones": [150, 185],
-    # },
-    # "SMDA_alpha0.2_gamma0.1": {
-    #     "class": "SMDA",
-    #     "lr": 1.0,
-    #     "alpha": 0.2,
-    #     "gamma": 0.1,
-    #     "beta_scale": 1.0,
-    #     "weight_decay": 0.0003,
-    #     "milestones": [150, 185],
-    # },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     "SGDM": {
         "class": "SGDM",
         "lr": 0.1,
@@ -58,25 +58,25 @@ SELECTED_CONFIGS = {
         "weight_decay": 0.0005,
         "milestones": [150, 185],
     },
-    # "MADGRAD": {
-    #     "class": "MADGRAD",
-    #     "lr": 0.00025,
-    #     "momentum": 0.9,
-    #     "weight_decay": 0.0003,
-    #     "eps": 1e-6,
-    #     "decouple_decay": False,
-    #     "milestones": [150, 185],
-    # },
-    # "DMAdam": {
-    #     "class": "DMAdam",
-    #     "lr": 0.001,
-    #     "ct": 2.1,
-    #     "beta": 0.999,
-    #     "eps": 1e-8,
-    #     "weight_decay": 0.0005,
-    #     "amsgrad": False,
-    #     "milestones": [150, 185],
-    # },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 
 

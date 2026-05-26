@@ -5,34 +5,6 @@ from torch.optim import Optimizer
 
 
 class SMDA(Optimizer):
-    """
-    Stochastic Memory Dual Averaging for Nonconvex Optimization (SMDA-NC).
-
-    与 `exp5_xiaorong/3.ablation_schedule_compare` 中 SMDA_decay (★ proposed)
-    完全一致的实现:
-
-        梯度按 sqrt(k+1) 加权累积
-        proximal 锚点 = x_0
-        alpha_k 按 1/(k+1) 衰减
-        beta_{k+1} = beta_scale * sqrt(k+2)
-        memory 项: 几何加权 (q_k = gamma^k) 的历史 iterate 平均
-
-    更新公式:
-
-        s_{k+1}    = s_k + lr * sqrt(k+1) * g_k        # ★ sqrt(k+1) 加权
-        beta_{k+1} = beta_scale * sqrt(k+2)
-        alpha_k    = alpha0 / (k+1)                    # decay schedule
-        S_{k+1}    = S_k + q_k
-        N_{k+1}    = N_k + q_k * x_k
-        Mbar_k     = N_{k+1} / S_{k+1}
-        q_{k+1}    = gamma * q_k
-        lambda_k   = alpha_k * S_{k+1}
-        x_{k+1}    = (x_0 + 2 lambda_k * Mbar_k) / (1 + 2 lambda_k)
-                     - s_{k+1} / (beta_{k+1} * (1 + 2 lambda_k))
-
-    ``lr`` 作为新梯度进入 ``s`` 的工程乘子。milestone / cosine 衰减只影响
-    后续梯度, 不会重缩放已经累计的历史 ``s``。
-    """
 
     def __init__(
         self,
@@ -104,7 +76,7 @@ class SMDA(Optimizer):
                 if weight_decay != 0.0:
                     g_k = g_k.add(p, alpha=weight_decay)
 
-                # ★ sqrt(k+1) 加权梯度累积 (与 SMDA_decay proposed 对齐)
+
                 w_k = math.sqrt(k + 1)
                 s.add_(g_k, alpha=lr * w_k)
 

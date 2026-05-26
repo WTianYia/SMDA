@@ -1,10 +1,3 @@
-"""
-只跑选定的算法/参数组合 (PTB + LSTM)。
-
-复用 run_all_algorithms.py 的训练逻辑。
-默认: 5 算法 × seed=[1], LSTM-2 (DMAdam paper 主表配置)。
-要换层数: 改 SELECTED_RUN_SETTINGS["num_layers"] 为 1 / 2 / 3。
-"""
 
 import argparse
 import copy
@@ -30,14 +23,14 @@ from run_all_algorithms import (
 )
 
 
-# =========================
-# PyCharm 直接运行时改这里
-# =========================
-NUM_LAYERS = 3   # 1 / 2 / 3 (切换 LSTM 层数, DMAdam ct 会自动跟随下面这一行)
-_DMADAM_CT = DMADAM_CT_BY_LAYERS[NUM_LAYERS]   # LSTM-1: 0.8 / LSTM-2: 1.9 / LSTM-3: 2.5
 
 
-# 想跑单个算法: 注释掉其他条目。想改参数: 直接改下面字典里的值。
+
+NUM_LAYERS = 3
+_DMADAM_CT = DMADAM_CT_BY_LAYERS[NUM_LAYERS]
+
+
+
 SELECTED_CONFIGS = {
     "AdamW": {
         "class": "AdamW",
@@ -66,7 +59,7 @@ SELECTED_CONFIGS = {
     "DMAdam": {
         "class": "DMAdam",
         "lr": 0.1,
-        "ct": _DMADAM_CT,           # 跟随 NUM_LAYERS 自动设置 (DMAdam 原文 Table 5)
+        "ct": _DMADAM_CT,
         "beta": 0.999,
         "eps": 1e-8,
         "weight_decay": 1.2e-6,

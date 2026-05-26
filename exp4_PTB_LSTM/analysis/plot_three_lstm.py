@@ -1,22 +1,3 @@
-"""
-一键画 LSTM-1 / LSTM-2 / LSTM-3 三张训练曲线 + 三张柱状图。
-
-读取:
-    analysis/selected_data/lstm-1/*.json   (5 个算法的 LSTM-1 结果)
-    analysis/selected_data/lstm-2/*.json   (5 个算法的 LSTM-2 结果)
-    analysis/selected_data/lstm-3/*.json   (5 个算法的 LSTM-3 结果)
-
-输出:
-    analysis/figures/lstm-1__val_ppl_curves.png
-    analysis/figures/lstm-1__best_val_ppl_bar.png
-    analysis/figures/lstm-2__val_ppl_curves.png
-    analysis/figures/lstm-2__best_val_ppl_bar.png
-    analysis/figures/lstm-3__val_ppl_curves.png
-    analysis/figures/lstm-3__best_val_ppl_bar.png
-    analysis/figures/lstm_summary_3panel.png        (一张大图: 3 个面板对比)
-
-直接 PyCharm 点 Run 即可。
-"""
 
 import json
 from pathlib import Path
@@ -27,14 +8,14 @@ SELECTED_DATA_DIR = PROJECT_ROOT / "analysis" / "selected_data"
 FIGURES_DIR = PROJECT_ROOT / "analysis" / "figures"
 
 
-# 算法画图顺序 + 颜色 (与论文表格列顺序一致, 让 reviewer 容易读)
+
 ALGO_ORDER = ["AdamW", "DMAdam", "MADGRAD", "SGDM", "SMDA"]
 ALGO_COLORS = {
-    "AdamW":   "#1f77b4",   # blue
-    "DMAdam":  "#ff7f0e",   # orange
-    "MADGRAD": "#2ca02c",   # green
-    "SGDM":    "#d62728",   # red
-    "SMDA":    "#9467bd",   # purple
+    "AdamW":   "#1f77b4",
+    "DMAdam":  "#ff7f0e",
+    "MADGRAD": "#2ca02c",
+    "SGDM":    "#d62728",
+    "SMDA":    "#9467bd",
 }
 
 LSTM3_Y_UPPER_LIMITS = {
@@ -55,7 +36,6 @@ def get_pyplot():
 
 
 def algo_of(path):
-    """从文件名前缀提取算法名 (AdamW / SGDM / MADGRAD / DMAdam / SMDA)。"""
     stem = path.name
     for algo in ALGO_ORDER:
         if stem.startswith(algo + "_") or stem.startswith(algo + "__"):
@@ -64,7 +44,6 @@ def algo_of(path):
 
 
 def load_layer(layer_dir):
-    """读取 layer_dir 下 5 个算法的 JSON, 返回 {algo: data_dict}。"""
     if not layer_dir.exists():
         return {}
     out = {}
@@ -81,7 +60,6 @@ def load_layer(layer_dir):
 
 
 def plot_curves_one_layer_legacy(layer_data, layer_name, out_path, plt):
-    """画一张 val PPL 曲线图。"""
     plt.figure(figsize=(7, 4.5))
     for algo in ALGO_ORDER:
         if algo not in layer_data:
@@ -97,7 +75,7 @@ def plot_curves_one_layer_legacy(layer_data, layer_name, out_path, plt):
     plt.title(f"PTB / {layer_name} — Validation PPL")
     plt.legend(loc="upper right", fontsize=10)
     plt.grid(True, alpha=0.3)
-    # PPL 通常 spread 比较大, log scale 让 SMDA vs DMAdam 等小差异看得清
+
     plt.yscale("log")
     plt.tight_layout()
     plt.savefig(out_path, dpi=180)
@@ -106,7 +84,6 @@ def plot_curves_one_layer_legacy(layer_data, layer_name, out_path, plt):
 
 
 def plot_bar_one_layer(layer_data, layer_name, out_path, plt):
-    """画一张 best val PPL 柱状图。"""
     labels = []
     values = []
     colors = []
@@ -123,13 +100,13 @@ def plot_bar_one_layer(layer_data, layer_name, out_path, plt):
 
     plt.figure(figsize=(6, 4))
     bars = plt.bar(labels, values, color=colors)
-    # 在每个柱顶标数值
+
     for bar, v in zip(bars, values):
         plt.text(bar.get_x() + bar.get_width() / 2, v, f"{v:.2f}",
                  ha="center", va="bottom", fontsize=9)
     plt.ylabel("best validation PPL (lower is better)")
     plt.title(f"PTB / {layer_name}")
-    # 让最低 PPL 的算法的柱顶留点空间
+
     if values:
         plt.ylim(min(values) * 0.92, max(values) * 1.06)
     plt.grid(True, axis="y", alpha=0.3)
@@ -140,7 +117,6 @@ def plot_bar_one_layer(layer_data, layer_name, out_path, plt):
 
 
 def plot_three_panel_summary(all_data, out_path, plt):
-    """3 个 LSTM 层数的 best_val_ppl 在一张大图里 (论文 Figure 用)。"""
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.5), sharey=False)
     for ax, layer_idx in zip(axes, [1, 2, 3]):
         layer_name = f"LSTM-{layer_idx}"
@@ -172,7 +148,6 @@ def plot_three_panel_summary(all_data, out_path, plt):
 
 
 def plot_curves_one_layer(layer_data, layer_name, metric_key, ylabel, out_path, plt):
-    """Plot one PPL curve figure for a single LSTM depth."""
     fig, ax = plt.subplots(figsize=(9, 5.4))
     all_values = []
     series = []
