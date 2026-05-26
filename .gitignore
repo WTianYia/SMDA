@@ -1,0 +1,40 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# IDE and local assistant settings
+.idea/
+.vscode/
+.claude/
+
+# Experiment data and generated artifacts
+data/
+results/
+runs/
+logs/
+checkpoints/
+wandb/
+*.pth
+*.pt
+*.ckpt
+*.tar
+*.zip
+*.gz
+
+# Generated analysis outputs
+analysis/figures/*.png
+analysis/selected_data/*.json
+analysis/selected_data/*.png
+analysis/summary.csv
+*.csv
+
+# OS files
+.DS_Store
+Thumbs.db
